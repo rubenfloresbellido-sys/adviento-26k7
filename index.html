@@ -61,6 +61,14 @@ dialog::backdrop{background:rgba(10,14,30,.8)}
 .cont.carta h2{text-align:center;font-style:italic}
 .cont.carta .dia{text-align:center}
 .cont.carta p.texto{line-height:34px;font-style:italic;font-size:1.08rem}
+.regalo{position:relative;display:block;width:100%;max-width:300px;height:130px;margin:22px auto 24px;border:0;border-radius:10px;cursor:pointer;color:var(--noche);
+background:linear-gradient(#ffc971,#ffc971) center/26px 100% no-repeat,linear-gradient(#ffc971,#ffc971) center/100% 26px no-repeat,var(--baya);box-shadow:0 6px 14px #0003;animation:menea 2.4s ease-in-out infinite}
+.regalo::before{content:"🎀";position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:2.4rem}
+.regalo span{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:var(--papel);padding:4px 12px;border-radius:99px;font:600 .8rem var(--sans);white-space:nowrap}
+.regalo:hover{animation-play-state:paused}
+.regalo-abierto{text-align:center;font-family:var(--serif);font-size:1.7rem;font-weight:600;color:var(--baya);background:#ffe3e8;border-radius:12px;padding:22px 14px;margin:0 0 16px;animation:aparece .5s ease-out}
+@keyframes menea{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-3deg)}85%{transform:rotate(3deg)}}
+@keyframes aparece{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -95,6 +103,7 @@ const CONFIG = {
      {audio:"media/x.mp3"}              -> reproductor de audio normal
      {video:"media/x.mp4"}              -> vídeo
      {enlace:{texto:"...", url:"https://..."}} -> botón con enlace
+     {regalo:"mensaje"}                 -> caja de regalo; el mensaje solo se ve cuando ella la toca
    estilo:"carta" hace que el día se vea como una carta decorada. */
 const DIAS = {
   1: { titulo: "Carta de bienvenida", estilo: "carta",
@@ -111,13 +120,16 @@ Te quiero muchísimo 💕` }
   2: { titulo: "Una canción para ti",
        contenido: [
          { texto: `Segundo día del calendario y hoy toca una canción, pero no una canción cualquiera, sino una que siempre que la oigo me recuerda a ti. Tenía muchas en mi mente pero al final elegí la que más me hace recordarte.` },
-         { nota: "media/dia2.mp3" }
+         { nota: "media/dia2.mp3" },
+         { regalo: "143 I love uu 💕💕" }
        ] },
 
   3: { titulo: "Nuestras fotitos",
        contenido: [
-         { texto: `Tercer día del calendario, hoy toca fotito nuestra 💕` },
-         { fotos: ["media/foto1.jpeg", "media/foto2.jpeg"] },
+         { texto: `Tercer día del calendario. ¡Hoy cumplimos otro mes más! Felices 1 año y 1 mes mi vida. 💕
+Me encanta sumar meses contigo hasta el punto donde contemos solo los años :)
+Hoy toca fotito nuestra para celebrar y recordar momentos juntitos 💕` },
+         { fotos: ["media/foto1.png", "media/foto2.jpeg"] },
          { texto: `Elegí estas dos fotos porque son de nuestro primer viaje juntos. La primera foto fue en Venecia (esa foto nos hizo perdernos del grupo jajaj), me encantó pasar ese día entero contigo a solas. La segunda foto es para recordar las veces que hacíamos un corazón con nuestras manitas. 💕` }
        ] },
 
@@ -399,6 +411,18 @@ function notaDeVoz(src){
   return w;
 }
 
+function regalo(mensaje){
+  const caja = document.createElement("button");
+  caja.className = "regalo"; caja.setAttribute("aria-label", "Regalo escondido, toca para abrirlo");
+  caja.innerHTML = "<span>Toca para abrir 🎁</span>";
+  caja.addEventListener("click", () => {
+    const abierto = document.createElement("div");
+    abierto.className = "regalo-abierto"; abierto.textContent = mensaje;
+    caja.replaceWith(abierto);
+  });
+  return caja;
+}
+
 function abrir(dia, boton){
   if (!puedeAbrir(dia)){
     boton.classList.remove("tiembla"); void boton.offsetWidth; boton.classList.add("tiembla");
@@ -421,6 +445,7 @@ function abrir(dia, boton){
     if (b.video) add("video", { src: b.video, controls: true, playsInline: true });
     if (b.audio) add("audio", { src: b.audio, controls: true });
     if (b.nota) contenido.appendChild(notaDeVoz(b.nota));
+    if (b.regalo) contenido.appendChild(regalo(b.regalo));
     if (b.enlace) add("a", { className: "enlace", href: b.enlace.url, target: "_blank", rel: "noopener", textContent: b.enlace.texto || "Abrir enlace" });
   });
   const cerrar = add("button", { className: "cerrar", textContent: "Cerrar" });
