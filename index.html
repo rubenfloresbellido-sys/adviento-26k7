@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuestro calendario de adviento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--noche:#1b2340;--noche2:#262f55;--luz:#ffc971;--papel:#f6ecd9;--baya:#b23a48;--pino:#2f5d50;
+--serif:"Fraunces",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(ellipse at top,var(--noche2),var(--noche) 70%) fixed;color:var(--papel);font-family:var(--sans);min-height:100vh;padding:28px 16px 60px}
+header{text-align:center;max-width:640px;margin:0 auto 28px}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(2rem,6vw,3.2rem);margin:0 0 8px;line-height:1.1}
+header p{margin:0;opacity:.85;font-size:1.05rem}
+#hoy{margin-top:12px;font-size:.95rem;color:var(--luz)}
+.rejilla{max-width:860px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:14px}
+.casilla{position:relative;aspect-ratio:1/1.1;border:0;border-radius:10px 10px 4px 4px;font-family:var(--serif);font-size:2rem;font-weight:600;cursor:pointer;
+display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:transform .25s,box-shadow .25s;color:var(--noche)}
+.casilla small{font-family:var(--sans);font-size:.72rem;font-weight:400}
+.casilla.libre{background:var(--luz);box-shadow:0 0 22px rgba(255,201,113,.55)}
+.casilla.libre:hover,.casilla.libre:focus-visible{transform:rotate(-2deg) translateY(-3px)}
+.casilla.visto{background:var(--pino);color:var(--papel);box-shadow:none}
+.casilla.bloq{background:rgba(246,236,217,.08);color:rgba(246,236,217,.45);border:1px dashed rgba(246,236,217,.25);cursor:not-allowed}
+.casilla.tiembla{animation:tiembla .4s}
+.casilla.es-hoy::after{content:"hoy";position:absolute;top:-9px;right:-6px;background:var(--baya);color:var(--papel);font:600 .7rem var(--sans);padding:2px 8px;border-radius:99px}
+@keyframes tiembla{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+:focus-visible{outline:3px solid var(--papel);outline-offset:3px}
+#aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120%);background:var(--papel);color:var(--noche);padding:12px 20px;border-radius:99px;transition:transform .3s;max-width:90vw;text-align:center;z-index:20}
+#aviso.ver{transform:translateX(-50%) translateY(0)}
+dialog{border:0;border-radius:14px;background:var(--papel);color:var(--noche);width:min(92vw,520px);max-height:90vh;padding:0;overflow:auto}
+dialog::backdrop{background:rgba(10,14,30,.8)}
+.cont{padding:26px 24px 24px}
+.cont h2{font-family:var(--serif);margin:0 0 4px;font-size:1.7rem}
+.cont .dia{color:var(--baya);font-size:.9rem;margin:0 0 14px}
+.cont p.texto{white-space:pre-line;line-height:1.6;margin:0 0 16px;font-size:1.05rem}
+.cont img,.cont video{width:100%;border-radius:8px;display:block;margin:0 0 16px;max-height:60vh;object-fit:contain;background:#0001}
+.cont audio{width:100%;margin:0 0 16px}
+.cont a.enlace{display:inline-block;background:var(--baya);color:var(--papel);padding:10px 16px;border-radius:8px;text-decoration:none;margin:0 0 16px}
+.cerrar{display:block;margin-left:auto;background:var(--noche);color:var(--papel);border:0;border-radius:8px;padding:10px 20px;font-size:1rem;cursor:pointer}
+.carta{background:linear-gradient(#fff8ea,#f6ecd9);border:2px solid var(--baya);outline:2px solid var(--pino);outline-offset:-10px;border-radius:14px;text-align:center;padding:38px 30px 28px}
+.carta::before{content:"❄ ✦ 🎄 ✦ ❄";display:block;color:var(--baya);letter-spacing:.35em;margin-bottom:12px;font-size:1rem}
+.carta h2{color:var(--baya);font-size:2rem}
+.carta .dia{color:var(--pino)}
+.carta p.texto{font-family:var(--serif);font-style:italic;font-weight:400;font-size:1.15rem;line-height:1.75}
+.carta .firma{font-family:var(--serif);font-style:italic;color:var(--baya);font-size:1.2rem;margin:4px 0 20px;white-space:pre-line}
+.carta::after{content:"❄ ✦ ❄";display:block;color:var(--pino);letter-spacing:.35em;margin-top:18px}
+.carta .cerrar{margin:0 auto}
+.adorno{text-align:center;color:var(--baya);letter-spacing:.4em;margin:0 0 10px;font-size:.9rem}
+.fila-fotos{display:flex;gap:8px;margin:0 0 16px}
+.fila-fotos img{flex:1;min-width:0;margin:0;aspect-ratio:3/4;object-fit:cover}
+.nota{display:flex;align-items:center;gap:10px;background:#d9fdd3;color:#111;border-radius:12px 12px 12px 2px;padding:10px 14px;margin:0 0 16px;max-width:340px;box-shadow:0 1px 2px #0003}
+.nota button{flex:none;width:38px;height:38px;border-radius:50%;border:0;background:#25a566;color:#fff;font-size:1rem;cursor:pointer}
+.nota .ondas{flex:1;display:flex;align-items:center;gap:2px;height:30px;cursor:pointer}
+.nota .ondas span{flex:1;background:#9bbd9a;border-radius:2px;min-width:2px}
+.nota .ondas span.on{background:#25a566}
+.nota .tiempo{flex:none;font-size:.78rem;color:#555;min-width:2.6em;text-align:right}
+.cont.carta{font-family:var(--serif);background:repeating-linear-gradient(transparent 0 33px,rgba(178,58,72,.14) 33px 34px);box-shadow:inset 0 0 0 6px var(--papel),inset 0 0 0 8px rgba(178,58,72,.4);padding:34px 30px 28px}
+.cont.carta h2{text-align:center;font-style:italic}
+.cont.carta .dia{text-align:center}
+.cont.carta p.texto{line-height:34px;font-style:italic;font-size:1.08rem}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo"></h1>
+  <p id="subtitulo"></p>
+  <div id="hoy"></div>
+</header>
+<main class="rejilla" id="rejilla"></main>
+<div id="aviso" role="status"></div>
+<dialog id="modal"><div class="cont" id="contenido"></div></dialog>
+
+<script>
+/* =====================================================
+   PASO 1: PERSONALIZA ESTA PARTE (lo demás no hace falta tocarlo)
+   ===================================================== */
+const CONFIG = {
+  titulo: "Nuestro calendario de adviento",
+  subtitulo: "24 días, 24 sorpresas, para ti",
+  anio: 2026,            // año del calendario
+  fechaPrueba: null      // para probar: pon "2026-12-10" (con comillas). Para el día real, déjalo en null
+};
+
+/* PASO 2: contenido de cada día.
+   Cada día lleva: titulo y contenido (una lista de bloques que salen en ese orden).
+   Tipos de bloque:
+     {texto:"..."}                      -> párrafo de texto
+     {foto:"media/foto1.jpeg"}          -> una foto
+     {fotos:["media/a.jpg","media/b.jpg"]} -> varias fotos una al lado de la otra
+     {nota:"media/dia2.mp3"}            -> audio estilo nota de voz de WhatsApp (sin título, sin spoilers)
+     {audio:"media/x.mp3"}              -> reproductor de audio normal
+     {video:"media/x.mp4"}              -> vídeo
+     {enlace:{texto:"...", url:"https://..."}} -> botón con enlace
+   estilo:"carta" hace que el día se vea como una carta decorada. */
+const DIAS = {
+  1: { titulo: "Carta de bienvenida", estilo: "carta",
+       contenido: [
+         { texto: `¡Feliz 1 de diciembre mi niña! Por fin llegó diciembre y me hacía mucha ilusión hacerte este regalo.
+
+He preparado este calendario de adviento para ti. Cada día tendrás una cosita distinta: recuerdos, algún detalle, sorpresas, etc. Así hasta llegar al día 24, el último día y el más importante. Como entre semana estamos en tiempo de clases, saldrán cosas más tranqui, pero en los finde o días festivos serán diferentes.
+
+Muchas gracias por hacerme tan feliz en este año y 1 mes (casi) que llevamos juntos, por estar siempre conmigo a pesar de las diferencias que tenemos. Hoy empieza el día 1 de esta cuenta atrás y tengo muchas ganas de que puedas verlo todo junto a mí.
+
+Te quiero muchísimo 💕` }
+       ] },
+
+  2: { titulo: "Una canción para ti",
+       contenido: [
+         { texto: `Segundo día del calendario y hoy toca una canción, pero no una canción cualquiera, sino una que siempre que la oigo me recuerda a ti. Tenía muchas en mi mente pero al final elegí la que más me hace recordarte.` },
+         { nota: "media/dia2.mp3" }
+       ] },
+
+  3: { titulo: "Nuestras fotitos",
+       contenido: [
+         { texto: `Tercer día del calendario, hoy toca fotito nuestra 💕` },
+         { fotos: ["media/foto1.jpeg", "media/foto2.jpeg"] },
+         { texto: `Elegí estas dos fotos porque son de nuestro primer viaje juntos. La primera foto fue en Venecia (esa foto nos hizo perdernos del grupo jajaj), me encantó pasar ese día entero contigo a solas. La segunda foto es para recordar las veces que hacíamos un corazón con nuestras manitas. 💕` }
+       ] },
+
+  4: { titulo: "Al fin viernes",
+       contenido: [
+         { texto: `Cuarto día del calendario y al fin llegó el viernes.
+
+Aunque hoy no saldremos juntos, quería decirte que tengo muchísimas ganas de que llegue el puente para poder disfrutar de los días juntos. Aunque tengamos un puente lleno de estudios, siempre habrá un hueco para estar contigo.
+
+Pasa un gran día mi niña preciosa. Te amo muchísimo.` }
+       ] },
+
+  5: { titulo: "Cupón: tarde de peli",
+       contenido: [
+         { texto: `Quinto día del calendario y hoy toca algo bueno jejej. Como ya sabes, hoy es sábado y tenemos un gran puente por delante, por lo que nos toca día juntitos.
+
+El regalo de este día es un CUPÓN, que vale para una tarde de estar tumbados, con manta y viendo una película juntos (como la Bola Negra). Esa es tu decisión, ya que hoy mandas tú.
+
+Tenía muchas ganas de que llegase hoy para estar los dos juntitos. Dime a qué hora te viene mejor y hacemos el plan, y en caso de que no se pudiera ese día, se puede poner para el día siguiente. Te quiero mucho mi niña.` }
+       ] },
+
+  6: { titulo: "5 cosas que me encantan de ti",
+       contenido: [
+         { texto: `Sexto día del calendario y seguimos de puente UwU. Hoy quería ponerte 5 cosas que me encantan de ti 💕
+
+1. Tu humor: Me encanta el sentido del humor que tienes, cómo me haces reír y que tengamos el mismo tipo de humor. Jamás cambiaría eso de ti.
+
+2. Tu personalidad: Me encanta cómo desde el primer día que te conocí ya supe que serías una gran persona. Eres muy amable con todo el mundo y siempre me haces sentir el ser más querido del planeta. Ojalá no cambies nunca tu forma de ser.
+
+3. Tu gran sonrisa: Me encanta cuando nos reímos de cualquier tontería y se te marcan tus hoyuelos jiji. Tu sonrisa contagia la mía y hace que mis días sean más felices.
+
+4. Tus enojos de broma: Me encanta cuando te picas y te haces la enfadada o la sentimental, porque a pesar de eso sabemos que estamos de broma. Y siempre acabamos riéndonos uno del otro 💕
+
+5. TÚ: Me encanta todo de ti, simplemente, tú. Eres perfecta tal y como eres. Por más que tengamos algunos días malos, siempre sabemos solucionar los problemas juntos, y espero que sea así por siempre. Te amo muchísimo mi amor.` }
+       ] },
+
+  7: { titulo: "Vale: tarde de juegos",
+       contenido: [
+         { texto: `Séptimo día, VALE por una tarde de juegos juntitos.
+
+Hoy no tenemos clases, aunque tengamos examen el miércoles... Toca echarnos unas risas jugando a cualquier juego que elijas. Tú eliges hora y juego. Te quiero muchísimo amor.` }
+       ] },
+
+  8: { titulo: "Una vueltita por el pueblo",
+       contenido: [
+         { texto: `Octavo día del calendario y ya llevamos 1/3 parte del calendario completado.
+
+En el día de hoy me gustaría que diéramos una vueltita por el pueblo (aunque siempre acabemos en el mismo lugar), para despedir el puente y despejar las mentes del examen de mañana.
+
+Espero tu confirmación y la hora UwU, te amo muchísimo. 💕` }
+       ] },
+
+  9: { titulo: "Mucho ánimo",
+       contenido: [
+         { texto: `Noveno día, hoy es un mensaje de ánimos.
+
+Hoy toca volver a la rutina y hacer el examen donde nos jugamos una asignatura, pero vamos a poder con ello. Cuando estés saturada o simplemente necesites desconectar, no dudes en venir a mí. Porque yo siempre estaré para ti mi niña, y para decirte que vales muchísimo.
+
+Mucho ánimo en el día de hoy cariño. Ya queda menos para el finde y para las vacaciones de Navidad. Te amo muchísimo mi niña. 💕` }
+       ] },
+
+  10: { titulo: "Nuestros primeros momentos",
+        contenido: [
+          { texto: `Décimo día del calendario y hoy toca recordar nuestros primeros momentos de amistad.` },
+          { foto: "media/foto3.jpeg" },
+          { texto: `Esta foto es del día que empezamos a hablar, mi mítico mensaje “Hola soy Rubén del recreo”, como si no supieras que era yo XD. Desde ese día supe que nuestra amistad iba a durar muchos años. Hasta que un día cerramos nuestra etapa de amistad y empezamos la de ser pareja. Nunca voy a olvidar ese momento.` },
+          { foto: "media/foto4.jpeg" },
+          { texto: `Te quiero mucho, mi princesita. 💕` }
+        ] },
+
+  11: { titulo: "Mucha suerte en Sevilla",
+        contenido: [
+          { texto: `¡Ya vamos por el día 11 y ya es viernes de nuevo!
+
+Hoy te vas a Sevilla por el evento que tienes, así que hoy me toca desearte mucha suerte y que consigas vender muchas cosas. Además te dejo este mensajito para decirte que tengo muchas ganas de que llegue mañana para volverte a ver y que ya solo nos queda 1 semanita de clases. Te quiero mucho mi princesa. 💕` }
+        ] },
+
+  12: { titulo: "Vale: haz lo que quieras",
+        contenido: [
+          { texto: `VALE por hacer lo que quieras hoy, desde salir a dar una vuelta, ver películas o jugar, hasta cocinar algo navideño juntos. Cualquier cosa que elijas me va a gustar ya que estaré contigo, y no hay nada que prefiera más que estar junto a ti mi amor.
+
+En fin, es tu elección, espero hora y el plan que elegiste. Te amo muchooo 💕` }
+        ] },
+
+  13: { titulo: "Otra canción",
+        contenido: [
+          { texto: `Hoy toca mencionar otra canción, pero esta canción es muy especial para mí, ya que con ella comenzó mi fanatismo por Stray Kids. Espero que ya sepas cuál es...` },
+          { nota: "media/dia13.mp3" },
+          { texto: `¿Adivinaste?, jijij. Fue la canción que más me gustó y la que se volvió mi favorita durante estos años. Y eso gracias a ti, por ser tan pesada al mencionarme siempre a tu grupito de k-pop favorito y su canción “chk chk boom”...
+
+Te amo muchoo, mañana más sorpresa jeje 💕` }
+        ] },
+
+  14: { titulo: "Fotitos para animarte",
+        contenido: [
+          { texto: `Empezamos de nuevo una semana más y, para animarte un poco, te dejo estas fotitos por aquí para recordar muchos de los momentos que hemos vivido juntos:` },
+          { fotos: ["media/foto6.jpeg", "media/foto7.jpeg", "media/foto5.jpeg"] },
+          { texto: `No te rías de la última... Te amooo 💕` }
+        ] },
+
+  15: { titulo: "Tres planes para Navidad",
+        contenido: [
+          { texto: `Hoy es un día donde elegirás 3 planes que tendremos que hacer sí o sí estas Navidades, los que tú quieras. Apúntalos todos y ya iremos viendo fecha y hora.
+
+(No elijas planes donde me duela el bolsillo porfa). Te amo mucho mucho mi niña 💕 Elige sabiamente...` }
+        ] },
+
+  16: { titulo: "Dos tercios del camino",
+        contenido: [
+          { texto: `Ya llevamos 2/3 del calendario, ¡ya falta muy poquito para Nochebuena!
+
+Quería decirte que contigo es con quien mejor lo he pasado nunca y que mientras más van avanzando esta cuenta atrás, más ganas tengo de estar junto a ti todas las vacaciones. Y sobre todo del día 24.
+
+Me encanta mucho cómo ha ido avanzando nuestra relación y lo bien que encajamos. Me has demostrado que eres tú con quien quiero pasar el resto de mi vida, con quien quiero crear buenos momentos y recuerdos. Te amo mi niña 💕
+
+Por cierto, se me olvidaba ponerte una fotito de tu persona favorita UwU.` },
+          { foto: "media/foto8.jpeg" }
+        ] },
+
+  17: { titulo: "Tres canciones",
+        contenido: [
+          { texto: `Hoy te dejo 3 canciones que disfruto mucho escuchándolas junto a ti (aunque me encanta escuchar cualquiera):` },
+          { nota: "media/dia17a.mp3" },
+          { nota: "media/dia17b.mp3" },
+          { nota: "media/dia17c.mp3" }
+        ] },
+
+  18: { titulo: "¡Último día de clases!",
+        contenido: [
+          { texto: `¡ÚLTIMO DÍA DE CLASESSS!
+
+VALE por ver una serie o película juntos el día que elijas. Este día se celebra ya que es nuestro último día de este primer trimestre de nuestra etapa nueva. Donde ya sabremos las notas (o ya mismo), y ahora toca disfrutar de todos estos días que nos quedan por delante.
+
+Después de tantos días de espera por fin podremos quedar más tiempo y hacer planes juntitos.
+
+Espero tu respuesta del plan, y por si no lo sabías TE AMO MUCHÍSIMOOO 💕` }
+        ] },
+
+  19: { titulo: "Vale: luces de Navidad",
+        contenido: [
+          { texto: `Ya mismo llegamos a Nochebuena, pero hoy es el día 19 y toca esperar un poco más.
+
+VALE POR una salida por el pueblo, ver las luces de Navidad, pasear juntos de la mano y tener el día para nosotros.
+
+Si elegiste este día para algún plan también podemos hacerlo.
+
+Te amo mucho y nunca me cansaré de decírtelo. Gracias por todo 💕` }
+        ] },
+
+  20: { titulo: "Vale: tarde de videojuegos",
+        contenido: [
+          { texto: `VALE POR una tarde de videojuegos, con risas y piques pero sobre todo con diversión (o no).
+
+Quien gane le pone un castigo al perdedor, que deberá cumplir en el mismo día.
+
+Avísame cuándo quedamos y vamos viendo el plan jejej, te amo mi vidaa 💕` }
+        ] },
+
+  21: { titulo: "Una pregunta curiosa",
+        contenido: [
+          { texto: `Ya falta muy poco para Navidad :D
+
+Hoy solo será una pregunta rápida que debes contestar:
+
+Si tuviéramos que hacer un plan en el finde sin presupuesto, ¿qué harías sí o sí?
+
+Preguntita curiosa ya que vamos entrando en Navidad.` }
+        ] },
+
+  22: { titulo: "Vale: día de mimos",
+        contenido: [
+          { texto: `VALE POR un día lleno de mimos, abrazos, besitos...
+
+Tú eliges qué hacer. Guárdalo muy bien que lo tienes que canjear cuando estemos juntitos.
+
+Te quiero muchooo 💕💕` }
+        ] },
+
+  23: { titulo: "Mañana es el gran día",
+        contenido: [
+          { texto: `Último día antes del gran día :D
+
+Ya casi es Nochebuena y quería darte lo primero de todo las gracias por todo este tiempo juntos, por aguantarme cada día de esta espera y de los que faltan. Y sobre todo por hacerme sentir alguien tan ÚNICO y FELIZ.
+
+Eres alguien muy importante para mí, y me gustaría pasar más Navidades contigo de esta manera y mejor. Mañana ya es el último día... ¡prepárate bien! Te quiero muchísimooo 💕` }
+        ] },
+
+  24: { titulo: "¡Feliz Nochebuena!", estilo: "carta",
+        contenido: [
+          { texto: `¡FELIZ NOCHEBUENA CARIÑO!
+
+Ya llegó el día más esperado mi amor. Hoy hay dos cosas, una sorpresa y otra no.
+
+Lo primero es salir antes de la cena de Nochebuena y pasar este maravilloso día junto a ti. Además, espero que Papá Noel se porte muy bien contigo y te traiga lo que pediste (ejem, el móvil nuevo). Nos vemos esta tardee, te amo con locura mi amorr 💕
+
+Hasta aquí el calendario de adviento. MUAK 💕` }
+        ] }
+};
+
+/* =====================================================
+   A PARTIR DE AQUÍ ES EL FUNCIONAMIENTO DEL CALENDARIO
+   ===================================================== */
+const MESES_DIC = 11; // diciembre
+const fechaHoy = () => CONFIG.fechaPrueba ? new Date(CONFIG.fechaPrueba + "T00:00:00") : new Date();
+
+function puedeAbrir(dia){
+  const h = fechaHoy(), y = h.getFullYear(), m = h.getMonth();
+  if (y > CONFIG.anio) return true;
+  if (y < CONFIG.anio) return false;
+  if (m > MESES_DIC) return true;
+  if (m < MESES_DIC) return false;
+  return dia <= h.getDate();
+}
+const esHoy = dia => { const h = fechaHoy(); return h.getFullYear()===CONFIG.anio && h.getMonth()===MESES_DIC && h.getDate()===dia; };
+
+function leerVistos(){
+  try { return JSON.parse(localStorage.getItem("adviento-" + CONFIG.anio) || "[]"); } catch(e){ return []; }
+}
+function guardarVisto(dia){
+  const v = leerVistos(); if (!v.includes(dia)) v.push(dia);
+  try { localStorage.setItem("adviento-" + CONFIG.anio, JSON.stringify(v)); } catch(e){}
+}
+
+const $ = id => document.getElementById(id);
+const modal = $("modal"), contenido = $("contenido"), aviso = $("aviso");
+let avisoT;
+function decir(msg){
+  aviso.textContent = msg; aviso.classList.add("ver");
+  clearTimeout(avisoT); avisoT = setTimeout(() => aviso.classList.remove("ver"), 2800);
+}
+
+function pintar(){
+  $("titulo").textContent = CONFIG.titulo;
+  $("subtitulo").textContent = CONFIG.subtitulo;
+  document.title = CONFIG.titulo;
+  const h = fechaHoy();
+  $("hoy").textContent = "Hoy es " + h.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
+  const vistos = leerVistos(), r = $("rejilla"); r.innerHTML = "";
+  for (let d = 1; d <= 24; d++){
+    const b = document.createElement("button");
+    const libre = puedeAbrir(d);
+    b.className = "casilla " + (libre ? (vistos.includes(d) ? "visto" : "libre") : "bloq") + (esHoy(d) ? " es-hoy" : "");
+    b.innerHTML = d + "<small>" + (libre ? (vistos.includes(d) ? "abierta" : "¡ábrela!") : "🔒") + "</small>";
+    b.setAttribute("aria-label", "Día " + d + (libre ? "" : ", bloqueado"));
+    b.addEventListener("click", () => abrir(d, b));
+    r.appendChild(b);
+  }
+}
+
+function notaDeVoz(src){
+  const w = document.createElement("div"); w.className = "nota";
+  const btn = document.createElement("button"); btn.textContent = "▶"; btn.setAttribute("aria-label", "Reproducir nota de voz");
+  const ondas = document.createElement("div"); ondas.className = "ondas";
+  const barras = [];
+  for (let i = 0; i < 30; i++){
+    const sp = document.createElement("span");
+    sp.style.height = (6 + Math.abs(Math.sin(i * 1.7)) * 16 + (i % 3) * 3) + "px";
+    ondas.appendChild(sp); barras.push(sp);
+  }
+  const t = document.createElement("span"); t.className = "tiempo"; t.textContent = "0:00";
+  const a = document.createElement("audio"); a.src = src; a.preload = "metadata"; a.hidden = true;
+  const fmt = n => isFinite(n) ? Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0") : "0:00";
+  const pinta = () => {
+    const p = a.duration ? a.currentTime / a.duration : 0;
+    barras.forEach((b, i) => b.classList.toggle("on", i / barras.length < p));
+    t.textContent = fmt(a.paused && a.currentTime === 0 ? a.duration : a.currentTime);
+  };
+  btn.addEventListener("click", () => a.paused ? a.play() : a.pause());
+  ondas.addEventListener("click", e => {
+    const r = ondas.getBoundingClientRect();
+    if (a.duration) { a.currentTime = ((e.clientX - r.left) / r.width) * a.duration; pinta(); }
+  });
+  a.addEventListener("play", () => btn.textContent = "⏸");
+  a.addEventListener("pause", () => btn.textContent = "▶");
+  a.addEventListener("ended", () => { a.currentTime = 0; btn.textContent = "▶"; pinta(); });
+  a.addEventListener("timeupdate", pinta);
+  a.addEventListener("loadedmetadata", pinta);
+  w.append(btn, ondas, t, a);
+  return w;
+}
+
+function abrir(dia, boton){
+  if (!puedeAbrir(dia)){
+    boton.classList.remove("tiembla"); void boton.offsetWidth; boton.classList.add("tiembla");
+    decir("Todavía no. Esta casilla se abre el " + dia + " de diciembre 😉");
+    return;
+  }
+  const c = DIAS[dia] || { titulo: "Sorpresa del día " + dia, texto: "Hoy te mando un abrazo enorme." };
+  /* compatibilidad: si el día usa campos sueltos (texto, foto...) los convertimos en bloques */
+  const bloques = c.contenido || ["texto", "foto", "video", "audio", "enlace"].filter(k => c[k]).map(k => ({ [k]: c[k] }));
+  contenido.innerHTML = "";
+  contenido.className = "cont" + (c.estilo === "carta" ? " carta" : "");
+  const add = (tag, props, parent) => { const e = document.createElement(tag); Object.assign(e, props); (parent || contenido).appendChild(e); return e; };
+  add("div", { className: "adorno", textContent: c.estilo === "carta" ? "💕 ✦ 💌 ✦ 💕" : "❄ ✦ ❄" });
+  add("h2", { textContent: c.titulo || ("Día " + dia) });
+  add("p", { className: "dia", textContent: dia + " de diciembre de " + CONFIG.anio });
+  bloques.forEach(b => {
+    if (b.texto) add("p", { className: "texto", textContent: b.texto });
+    if (b.foto) add("img", { src: b.foto, alt: "Foto del día " + dia });
+    if (b.fotos){ const f = add("div", { className: "fila-fotos" }); b.fotos.forEach(src => add("img", { src, alt: "Foto del día " + dia }, f)); }
+    if (b.video) add("video", { src: b.video, controls: true, playsInline: true });
+    if (b.audio) add("audio", { src: b.audio, controls: true });
+    if (b.nota) contenido.appendChild(notaDeVoz(b.nota));
+    if (b.enlace) add("a", { className: "enlace", href: b.enlace.url, target: "_blank", rel: "noopener", textContent: b.enlace.texto || "Abrir enlace" });
+  });
+  const cerrar = add("button", { className: "cerrar", textContent: "Cerrar" });
+  cerrar.addEventListener("click", () => modal.close());
+  modal.showModal();
+  guardarVisto(dia); pintar();
+}
+
+/* al cerrar la ventana, se paran audios y vídeos */
+modal.addEventListener("close", () => {
+  contenido.querySelectorAll("audio,video").forEach(m => m.pause());
+  contenido.innerHTML = "";
+});
+modal.addEventListener("click", e => { if (e.target === modal) modal.close(); });
+
+pintar();
+</script>
+</body>
+</html>
