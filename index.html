@@ -69,6 +69,19 @@ background:linear-gradient(#ffc971,#ffc971) center/26px 100% no-repeat,linear-gr
 .regalo-abierto{text-align:center;font-family:var(--serif);font-size:1.7rem;font-weight:600;color:var(--baya);background:#ffe3e8;border-radius:12px;padding:22px 14px;margin:0 0 16px;animation:aparece .5s ease-out}
 @keyframes menea{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-3deg)}85%{transform:rotate(3deg)}}
 @keyframes aparece{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.juego{margin:0 0 16px;text-align:center}
+.juego canvas{width:100%;display:block;border-radius:12px;background:linear-gradient(#2a2f5c,#1b2340);touch-action:none;margin:0 0 10px}
+.juego button{background:var(--baya);color:var(--papel);border:0;border-radius:10px;padding:11px 20px;font-size:1.05rem;cursor:pointer;margin:4px}
+.juego button.suave{background:transparent;color:var(--noche);text-decoration:underline;font-size:.9rem}
+.juego .titulo-premio{font-family:var(--serif);font-size:1.5rem;font-weight:600;color:var(--baya);margin:0 0 10px}
+.juego .reto{font:600 .8rem var(--sans);color:var(--baya);text-transform:uppercase;letter-spacing:.08em;margin:0 0 8px}
+.juego .memory{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+.juego button.carta-m{aspect-ratio:1;margin:0;padding:0;border-radius:10px;font-size:1.9rem;background:var(--noche2);color:var(--papel);transition:transform .2s}
+.juego button.carta-m.vuelta{background:#ffe3e8;color:var(--noche);transform:scale(1.04)}
+.juego button.carta-m.par{background:#c9e8d5;color:var(--noche)}
+.juego button.op{display:block;width:100%;margin:8px 0;background:#fff;color:var(--noche);border:2px solid var(--noche);text-align:left}
+.juego button.op.bien{background:#c9e8d5;border-color:var(--pino)}
+.juego button.op.mal{opacity:.45;border-color:var(--baya);text-decoration:line-through}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -89,8 +102,8 @@ background:linear-gradient(#ffc971,#ffc971) center/26px 100% no-repeat,linear-gr
 const CONFIG = {
   titulo: "Nuestro calendario de adviento",
   subtitulo: "24 días, 24 sorpresas, para ti",
-  anio: 2026,            // año del calendario
-  fechaPrueba: null      // para probar: pon "2026-12-10" (con comillas). Para el día real, déjalo en null
+  anio: 2026,               // año del calendario
+  fechaPrueba: null // pon null cuando quieras que vaya día por día
 };
 
 /* PASO 2: contenido de cada día.
@@ -103,6 +116,7 @@ const CONFIG = {
      {audio:"media/x.mp3"}              -> reproductor de audio normal
      {video:"media/x.mp4"}              -> vídeo
      {enlace:{texto:"...", url:"https://..."}} -> botón con enlace
+     {retos:[ {tipo:"corazones"|"memory"|"quiz"|"reflejos"|"ordenar", ...} ], premio:"texto"} -> varios minijuegos seguidos; al superarlos sale el texto
      {regalo:"mensaje"}                 -> caja de regalo; el mensaje solo se ve cuando ella la toca
    estilo:"carta" hace que el día se vea como una carta decorada. */
 const DIAS = {
@@ -133,13 +147,32 @@ Hoy toca fotito nuestra para celebrar y recordar momentos juntitos 💕` },
          { texto: `Elegí estas dos fotos porque son de nuestro primer viaje juntos. La primera foto fue en Venecia (esa foto nos hizo perdernos del grupo jajaj), me encantó pasar ese día entero contigo a solas. La segunda foto es para recordar las veces que hacíamos un corazón con nuestras manitas. 💕` }
        ] },
 
-  4: { titulo: "Al fin viernes",
+  4: { titulo: "Los 5 retos del viernes",
        contenido: [
          { texto: `Cuarto día del calendario y al fin llegó el viernes.
 
-Aunque hoy no saldremos juntos, quería decirte que tengo muchísimas ganas de que llegue el puente para poder disfrutar de los días juntos. Aunque tengamos un puente lleno de estudios, siempre habrá un hueco para estar contigo.
+Hoy el mensaje no sale a la primera: te toca ganártelo 😏 Supera los 5 retos para desbloquearlo. ¡Mucha suerte!` },
+         { retos: [
+             { tipo: "corazones", nombre: "Atrapa los corazones", objetivo: 20, tiempo: 30, ritmo: [0.32, 0.55],
+               instrucciones: `Mueve el osito 🧸 deslizando el dedo y atrapa 20 corazones 💕 en 30 segundos. ¡Cuidado con los corazones rotos 💔, que te quitan uno!` },
+             { tipo: "reflejos", nombre: "Caza los regalos", objetivo: 12, tiempo: 20,
+               instrucciones: `Toca 12 regalos 🎁 antes de que desaparezcan en 20 segundos. ¡No toques el carbón 🪨!` },
+             { tipo: "memory", nombre: "Encuentra las parejas",
+               instrucciones: `Toca las cartas y encuentra las 6 parejas. Cuantos menos intentos, más amor 😌` },
+             { tipo: "ordenar", nombre: "Frase secreta",
+               frase: "Eres lo mejor que me ha pasado en la vida",
+               instrucciones: `Toca las palabras en orden para formar la frase oculta 💕` },
+             { tipo: "quiz", nombre: "¿Cuánto nos conoces?",
+  preguntas: [
+    { q: "¿Dónde fue nuestro primer viaje juntos?", opciones: ["Roma", "Padua", "Venecia", "Florencia"], correcta: 1 },
+    { q: "¿Cuál fue mi lugar favorito del viaje?", opciones: ["Roma", "Padua", "Venecia", "Florencia"], correcta: 0 },
+    { q: "¿En qué fecha empezamos a salir?", opciones: ["15 de octubre de 2025", "3 de noviembre de 2025", "24 de noviembre de 2025", "1 de diciembre de 2025"], correcta: 1 },
+    { q: "¿Quién es mi persona favorita del mundo?", opciones: ["Tú 💕", "Tú 😍", "Tú, obvio", "Mmm, déjame pensar... 🤔"], todas: true, acierto: "Todas eran correctas, por supuesto 😌💕" }
+  ] }
+           ],
+           premio: `Aunque hoy en la tarde no saldremos juntos, quería decirte que tengo muchísimas ganas de que llegue el puente para poder disfrutar de los días juntos. Aunque tengamos un puente lleno de estudios, siempre habrá un hueco para estar contigo.
 
-Pasa un gran día mi niña preciosa. Te amo muchísimo.` }
+Pasa un gran día mi niña preciosa. Te amo muchísimo. 💕` }
        ] },
 
   5: { titulo: "Cupón: tarde de peli",
@@ -423,6 +456,305 @@ function regalo(mensaje){
   return caja;
 }
 
+ function retos(b, dia){
+  const cont = document.createElement("div"); cont.className = "juego";
+  const clave = "adviento-juego-" + CONFIG.anio + "-" + dia;
+  const pasos = b.retos;
+  const leer = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+  const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
+  const borrar = k => { try { localStorage.removeItem(k); } catch(e){} };
+
+  // Si ya había terminado antes (clave === "1"), empezamos de nuevo desde el reto 0
+  let paso = leer(clave) === "1" ? 0 : (parseInt(leer(clave + "-paso") || "0", 10) || 0);
+  if (paso >= pasos.length) paso = 0;
+
+  const el = (tag, txt, clase) => { const e = document.createElement(tag); if (txt) e.textContent = txt; if (clase) e.className = clase; return e; };
+  const boton = (txt, fn, clase) => { const bt = el("button", txt, clase); bt.addEventListener("click", fn); return bt; };
+
+  function reiniciarDesdeCero(){
+    paso = 0;
+    borrar(clave);
+    guardar(clave + "-paso", "0");
+    mostrar();
+  }
+
+  function premio(){
+    guardar(clave, "1");
+    borrar(clave + "-paso");
+    cont.innerHTML = "";
+    cont.append(
+      el("p", "🎉 ¡Lo conseguiste! 🎉", "titulo-premio"),
+      el("p", b.premio, "texto"),
+      boton("Repetir minijuegos 🔄", reiniciarDesdeCero, "suave")
+    );
+  }
+
+  function mostrar(){
+    if (paso >= pasos.length) return premio();
+    guardar(clave + "-paso", String(paso));
+    const r = pasos[paso];
+    cont.innerHTML = "";
+    cont.appendChild(el("p", "Reto " + (paso + 1) + " de " + pasos.length + " · " + r.nombre, "reto"));
+    const area = el("div"); cont.appendChild(area);
+    const ultimo = paso === pasos.length - 1;
+    const siguiente = () => {
+      paso++;
+      if (paso >= pasos.length) {
+        premio();
+      } else {
+        guardar(clave + "-paso", String(paso));
+        mostrar();
+      }
+    };
+    const fin = txt => {
+      area.innerHTML = "";
+      area.appendChild(el("p", txt, "texto"));
+      area.appendChild(boton(ultimo ? "Desbloquear mensaje 🔓" : "Siguiente reto ➡", siguiente));
+    };
+    ({
+      corazones: juegoCorazones,
+      memory: juegoMemory,
+      quiz: juegoQuiz,
+      reflejos: juegoReflejos,
+      ordenar: juegoOrdenar
+    })[r.tipo](r, area, fin, el, boton);
+  }
+
+  mostrar();
+  return cont;
+}
+
+function juegoCorazones(r, area, fin, el, boton){
+  let fallos = 0;
+  const meta = r.objetivo || 10, tiempoTotal = r.tiempo || 30, ritmo = r.ritmo || [0.5, 0.85];
+  function inicio(){
+    area.innerHTML = "";
+    area.appendChild(el("p", r.instrucciones || "", "texto"));
+    area.appendChild(boton("¡Jugar! 🎮", empezar));
+  }
+  function empezar(){
+    area.innerHTML = "";
+    const cv = document.createElement("canvas"); area.appendChild(cv);
+    const W = Math.min(area.clientWidth || 320, 480), H = Math.round(W * 0.85), dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
+    const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+    let x = W / 2, score = 0, spawn = 0, items = [];
+    const t0 = performance.now(); let last = t0;
+    const mover = e => { const rc = cv.getBoundingClientRect(); x = Math.max(22, Math.min(W - 22, (e.clientX - rc.left) / rc.width * W)); };
+    cv.addEventListener("pointermove", mover); cv.addEventListener("pointerdown", mover);
+    const tecla = e => { if (e.key === "ArrowLeft") x = Math.max(22, x - 26); if (e.key === "ArrowRight") x = Math.min(W - 22, x + 26); };
+    document.addEventListener("keydown", tecla);
+
+    function terminar(ok){
+      document.removeEventListener("keydown", tecla);
+      if (ok) return fin("¡Reto superado! 🎉 Atrapaste " + score + " corazones 💕");
+      fallos++;
+      area.innerHTML = "";
+      area.appendChild(el("p", "¡Casi! Conseguiste " + score + " de " + meta + " 💕 Tú puedes.", "texto"));
+      area.appendChild(boton("Intentar otra vez", empezar));
+      if (fallos >= 2) area.appendChild(boton("Saltar este reto", () => fin("Reto saltado 😉 ¡Vamos con el siguiente!"), "suave"));
+    }
+    function bucle(now){
+      if (!cv.isConnected){ document.removeEventListener("keydown", tecla); return; }
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      const trans = (now - t0) / 1000, resta = tiempoTotal - trans;
+      spawn -= dt;
+      if (spawn <= 0){
+        spawn = ritmo[0] + Math.random() * (ritmo[1] - ritmo[0]);
+        items.push({ x: 20 + Math.random() * (W - 40), y: -20, v: (120 + Math.random() * 100) * (H / 300) * (1 + trans / 60), malo: Math.random() < 0.2 });
+      }
+      items = items.filter(it => {
+        it.y += it.v * dt;
+        if (Math.abs(it.x - x) < 30 && Math.abs(it.y - (H - 34)) < 30){ score = it.malo ? Math.max(0, score - 1) : score + 1; return false; }
+        return it.y < H + 20;
+      });
+      ctx.clearRect(0, 0, W, H);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "26px sans-serif";
+      items.forEach(it => ctx.fillText(it.malo ? "💔" : "💕", it.x, it.y));
+      ctx.font = "38px sans-serif"; ctx.fillText("🧸", x, H - 34);
+      ctx.fillStyle = "#f6ecd9"; ctx.font = "600 16px system-ui, sans-serif";
+      ctx.textAlign = "left"; ctx.fillText("💕 " + score + "/" + meta, 12, 20);
+      ctx.textAlign = "right"; ctx.fillText("⏱ " + Math.max(0, Math.ceil(resta)) + "s", W - 12, 20);
+      if (score >= meta) return terminar(true);
+      if (resta <= 0) return terminar(false);
+      requestAnimationFrame(bucle);
+    }
+    requestAnimationFrame(bucle);
+  }
+  inicio();
+}
+
+function juegoMemory(r, area, fin, el, boton){
+  const emojis = r.emojis || ["💕", "🧸", "🎄", "🎁", "⭐", "🍫"];
+  area.innerHTML = "";
+  area.appendChild(el("p", r.instrucciones || "", "texto"));
+  const grid = el("div", "", "memory"); area.appendChild(grid);
+  const marcador = el("p", "Intentos: 0", "texto"); area.appendChild(marcador);
+  const cartas = [...emojis, ...emojis].map(e => ({ e, estado: 0 }));
+  for (let i = cartas.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [cartas[i], cartas[j]] = [cartas[j], cartas[i]]; }
+  const pinta = c => { c.btn.textContent = c.estado ? c.e : "❄"; c.btn.className = "carta-m" + (c.estado === 1 ? " vuelta" : c.estado === 2 ? " par" : ""); };
+  let abiertas = [], intentos = 0, bloqueo = false, hechas = 0;
+  cartas.forEach(c => {
+    c.btn = document.createElement("button"); pinta(c); grid.appendChild(c.btn);
+    c.btn.addEventListener("click", () => {
+      if (bloqueo || c.estado !== 0) return;
+      c.estado = 1; pinta(c); abiertas.push(c);
+      if (abiertas.length < 2) return;
+      intentos++; marcador.textContent = "Intentos: " + intentos;
+      const [p, q] = abiertas; abiertas = [];
+      if (p.e === q.e){
+        p.estado = q.estado = 2; pinta(p); pinta(q); hechas++;
+        if (hechas === emojis.length) setTimeout(() => fin("¡Todas las parejas en " + intentos + " intentos! 💕"), 700);
+      } else {
+        bloqueo = true;
+        setTimeout(() => { p.estado = q.estado = 0; pinta(p); pinta(q); bloqueo = false; }, 800);
+      }
+    });
+  });
+}
+
+function juegoQuiz(r, area, fin, el, boton){
+  let i = 0;
+  function pregunta(){
+    const q = r.preguntas[i];
+    area.innerHTML = "";
+    area.appendChild(el("p", "Pregunta " + (i + 1) + " de " + r.preguntas.length, "reto"));
+    area.appendChild(el("p", q.q, "texto"));
+    const msg = el("p", "", "texto");
+    q.opciones.forEach((op, k) => {
+      const bt = boton(op, () => {
+        if (q.todas || k === q.correcta){
+          bt.classList.add("bien");
+          area.querySelectorAll("button.op").forEach(x => x.disabled = true);
+          msg.textContent = q.acierto || "¡Correcto! 💕";
+          setTimeout(() => { i++; if (i < r.preguntas.length) pregunta(); else fin("¡Pleno de aciertos! 💕"); }, 1200);
+        } else {
+          bt.classList.add("mal"); bt.disabled = true;
+          msg.textContent = "¡Uy, casi! 😅 Prueba otra vez";
+        }
+      }, "op");
+      area.appendChild(bt);
+    });
+    area.appendChild(msg);
+  }
+  pregunta();
+}
+
+function juegoReflejos(r, area, fin, el, boton){
+  const meta = r.objetivo || 12, tiempoTotal = r.tiempo || 20;
+  let fallos = 0;
+  function inicio(){
+    area.innerHTML = "";
+    area.appendChild(el("p", r.instrucciones || `Toca ${meta} regalos 🎁 antes de que desaparezcan en ${tiempoTotal} segundos. ¡No toques el carbón 🪨!`, "texto"));
+    area.appendChild(boton("¡Empezar! ⚡", empezar));
+  }
+  function empezar(){
+    area.innerHTML = "";
+    const hud = el("p", `🎁 0/${meta} · ⏱ ${tiempoTotal}s`, "texto");
+    const tablero = el("div");
+    tablero.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:0 auto 12px";
+    area.append(hud, tablero);
+
+    let puntos = 0, resta = tiempoTotal, activo = -1, esMalo = false, terminado = false;
+    const celdas = Array.from({length: 9}, (_, idx) => {
+      const b = document.createElement("button");
+      b.style.cssText = "aspect-ratio:1;margin:0;font-size:2rem;border-radius:12px;background:var(--noche2);color:var(--papel)";
+      b.textContent = "❄";
+      b.addEventListener("click", () => {
+        if (terminado || idx !== activo) return;
+        activo = -1;
+        b.textContent = "❄";
+        if (esMalo){
+          puntos = Math.max(0, puntos - 1);
+          b.style.background = "var(--baya)";
+        } else {
+          puntos++;
+          b.style.background = "var(--pino)";
+        }
+        setTimeout(() => b.style.background = "var(--noche2)", 180);
+        actualizarHud();
+        if (puntos >= meta) acabar(true);
+      });
+      tablero.appendChild(b);
+      return b;
+    });
+
+    const actualizarHud = () => hud.textContent = `🎁 ${puntos}/${meta} · ⏱ ${Math.max(0, resta)}s`;
+    const acabar = ok => {
+      terminado = true;
+      clearInterval(timer); clearInterval(spawner);
+      if (ok) return fin(`¡Qué reflejos! ⚡ Conseguiste ${puntos} regalos 🎁`);
+      fallos++;
+      area.innerHTML = "";
+      area.appendChild(el("p", `¡Por los pelos! Hiciste ${puntos} de ${meta} 🎁`, "texto"));
+      area.appendChild(boton("Reintentar", empezar));
+      if (fallos >= 2) area.appendChild(boton("Saltar reto", () => fin("Reto saltado 😉"), "suave"));
+    };
+
+    const spawner = setInterval(() => {
+      if (terminado) return;
+      celdas.forEach(c => c.textContent = "❄");
+      activo = Math.floor(Math.random() * 9);
+      esMalo = Math.random() < 0.25;
+      celdas[activo].textContent = esMalo ? "🪨" : "🎁";
+    }, 750);
+
+    const timer = setInterval(() => {
+      resta--;
+      actualizarHud();
+      if (resta <= 0 && !terminado) acabar(false);
+    }, 1000);
+  }
+  inicio();
+}
+
+function juegoOrdenar(r, area, fin, el, boton){
+  const palabras = r.frase.split(" ");
+  let desordenadas = [...palabras].sort(() => Math.random() - 0.5);
+  if (desordenadas.join(" ") === r.frase) desordenadas.reverse();
+  let elegidas = [];
+
+  function pintarJuego(){
+    area.innerHTML = "";
+    area.appendChild(el("p", r.instrucciones || "Ordena las palabras para descubrir la frase secreta:", "texto"));
+    const caja = el("div");
+    caja.style.cssText = "min-height:48px;padding:10px;border-radius:10px;background:#fff;border:2px dashed var(--baya);margin:0 0 12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center";
+    elegidas.forEach((pal, idx) => {
+      const b = boton(pal, () => {
+        elegidas.splice(idx, 1);
+        desordenadas.push(pal);
+        pintarJuego();
+      }, "op");
+      b.style.cssText = "width:auto;margin:0;padding:6px 12px;background:#ffe3e8;border-color:var(--baya)";
+      caja.appendChild(b);
+    });
+    area.appendChild(caja);
+
+    const banco = el("div");
+    banco.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 12px";
+    desordenadas.forEach((pal, idx) => {
+      const b = boton(pal, () => {
+        desordenadas.splice(idx, 1);
+        elegidas.push(pal);
+        if (elegidas.length === palabras.length){
+          if (elegidas.join(" ") === r.frase) return fin("¡Frase completada! 💌 \"" + r.frase + "\"");
+          elegidas = [];
+          desordenadas = [...palabras].sort(() => Math.random() - 0.5);
+          pintarJuego();
+          area.appendChild(el("p", "¡Casi! El orden no es ese, prueba otra vez 😅", "texto"));
+          return;
+        }
+        pintarJuego();
+      });
+      b.style.cssText = "margin:0;padding:8px 14px";
+      banco.appendChild(b);
+    });
+    area.appendChild(banco);
+  }
+  pintarJuego();
+}
+
 function abrir(dia, boton){
   if (!puedeAbrir(dia)){
     boton.classList.remove("tiembla"); void boton.offsetWidth; boton.classList.add("tiembla");
@@ -446,6 +778,7 @@ function abrir(dia, boton){
     if (b.audio) add("audio", { src: b.audio, controls: true });
     if (b.nota) contenido.appendChild(notaDeVoz(b.nota));
     if (b.regalo) contenido.appendChild(regalo(b.regalo));
+    if (b.retos) contenido.appendChild(retos(b, dia));
     if (b.enlace) add("a", { className: "enlace", href: b.enlace.url, target: "_blank", rel: "noopener", textContent: b.enlace.texto || "Abrir enlace" });
   });
   const cerrar = add("button", { className: "cerrar", textContent: "Cerrar" });
