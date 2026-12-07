@@ -82,6 +82,15 @@ background:linear-gradient(#ffc971,#ffc971) center/26px 100% no-repeat,linear-gr
 .juego button.op{display:block;width:100%;margin:8px 0;background:#fff;color:var(--noche);border:2px solid var(--noche);text-align:left}
 .juego button.op.bien{background:#c9e8d5;border-color:var(--pino)}
 .juego button.op.mal{opacity:.45;border-color:var(--baya);text-decoration:line-through}
+.skzoo-selector{background:#fff8ea;border:2px solid var(--noche);border-radius:14px;padding:14px;margin:0 0 12px}
+.skzoo-carrusel{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.skzoo-flecha{flex:none;width:46px;height:46px;border-radius:999px!important;padding:0!important;margin:0!important;font-size:1.3rem!important;font-weight:700;background:var(--noche)!important;color:var(--papel)!important}
+.skzoo-ficha{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.skzoo-ficha canvas{width:112px!important;height:112px!important;margin:0!important;background:transparent!important;border-radius:0!important}
+.skzoo-nombre{font-family:var(--serif);font-size:1.25rem;font-weight:600;color:var(--noche);margin:0}
+.skzoo-sub{font-size:.82rem;color:var(--baya);font-weight:600;margin:0}
+.kart-controles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px;user-select:none}
+.kart-controles button{margin:0;padding:12px 6px;font-size:1rem;font-weight:700;border-radius:12px;touch-action:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -116,7 +125,7 @@ const CONFIG = {
      {audio:"media/x.mp3"}              -> reproductor de audio normal
      {video:"media/x.mp4"}              -> vídeo
      {enlace:{texto:"...", url:"https://..."}} -> botón con enlace
-     {retos:[ {tipo:"corazones"|"memory"|"quiz"|"reflejos"|"ordenar", ...} ], premio:"texto"} -> varios minijuegos seguidos; al superarlos sale el texto
+     {retos:[ {tipo:"corazones"|"memory"|"quiz"|"reflejos"|"ordenar"|"sopa"|"kart", ...} ], premio:"texto"} -> varios minijuegos seguidos; al superarlos sale el texto
      {regalo:"mensaje"}                 -> caja de regalo; el mensaje solo se ve cuando ella la toca
    estilo:"carta" hace que el día se vea como una carta decorada. */
 const DIAS = {
@@ -206,13 +215,22 @@ Tenía muchas ganas de que llegase hoy para estar los dos juntitos. Dime a qué 
 Hoy no tenemos clases, aunque tengamos examen el miércoles... Toca echarnos unas risas jugando a cualquier juego que elijas. Tú eliges hora y juego. Te quiero muchísimo amor.` }
        ] },
 
-  8: { titulo: "Una vueltita por el pueblo",
+  8: { titulo: "Jueguitos",
        contenido: [
          { texto: `Octavo día del calendario y ya llevamos 1/3 parte del calendario completado.
 
-En el día de hoy me gustaría que diéramos una vueltita por el pueblo (aunque siempre acabemos en el mismo lugar), para despedir el puente y despejar las mentes del examen de mañana.
+En el día de hoy me hubiera gustado que diéramos una vueltita por el pueblo, para despedir el puente y despejar las mentes del examen de mañana.
 
-Espero tu confirmación y la hora UwU, te amo muchísimo. 💕` }
+Al no poderse hacer te hice estos juguitos para que disfrutes, te amo muchísimo. 💕` },
+
+  { retos: [
+             { tipo: "sopa", nombre: "Sopa de letras (8 palabras)", tamano: 10,
+               palabras: ["FELICIDAD", "AMOR", "ROMA", "NOVIEMBRE", "PRINCESA", "STRAYKIDS", "NAVIDAD", "SIEMPRE"],
+               instrucciones: `Encuentra las 8 palabras ocultas deslizando el dedo sobre las letras:` },
+             { tipo: "kart", nombre: "SKZOO Grand Prix (3 vueltas)", vueltas: 3,
+               instrucciones: `Usa las flechas ◀ y ▶ para elegir tu peluche SKZOO y queda 1ª en el circuito grande:` }
+           ],
+           premio: `¡Por fin las tienes todas! Sabía que te iba a costar un rato pero lo sacaste. Mucho ánimo con el examen de mañana, que nos lo vamos a quitar de encima sin problema. Te amo muchísimo mi niña 💕` }
        ] },
 
   9: { titulo: "Mucho ánimo",
@@ -464,7 +482,6 @@ function regalo(mensaje){
   const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
   const borrar = k => { try { localStorage.removeItem(k); } catch(e){} };
 
-  // Si ya había terminado antes (clave === "1"), empezamos de nuevo desde el reto 0
   let paso = leer(clave) === "1" ? 0 : (parseInt(leer(clave + "-paso") || "0", 10) || 0);
   if (paso >= pasos.length) paso = 0;
 
@@ -516,10 +533,11 @@ function regalo(mensaje){
       memory: juegoMemory,
       quiz: juegoQuiz,
       reflejos: juegoReflejos,
-      ordenar: juegoOrdenar
+      ordenar: juegoOrdenar,
+      sopa: juegoSopa,
+      kart: juegoKart
     })[r.tipo](r, area, fin, el, boton);
   }
-
   mostrar();
   return cont;
 }
@@ -753,6 +771,839 @@ function juegoOrdenar(r, area, fin, el, boton){
     area.appendChild(banco);
   }
   pintarJuego();
+}
+
+function juegoSopa(r, area, fin, el, boton){
+  const palabras = r.palabras.map(p => p.toUpperCase());
+  const N = r.tamano || 10;
+  const dirs = [[0,1],[1,0],[1,1],[0,-1],[-1,0],[-1,-1],[1,-1],[-1,1]];
+  let grid, encontradas = new Set(), seleccion = [], arrastrando = false;
+
+  function generarTablero(){
+    grid = Array.from({length: N}, () => Array(N).fill(""));
+    const bloqueadas = Array.from({length: N}, () => Array(N).fill(false));
+    const ordenadas = [...palabras].sort((a, b) => b.length - a.length);
+
+    function dentro(rf, cf){
+      return rf >= 0 && rf < N && cf >= 0 && cf < N;
+    }
+
+    function escribirPalabra(pal, r0, c0, dr, dc){
+      for (let i = 0; i < pal.length; i++){
+        const rf = r0 + dr * i, cf = c0 + dc * i;
+        grid[rf][cf] = pal[i];
+        bloqueadas[rf][cf] = true;
+      }
+    }
+
+    for (const pal of ordenadas){
+      let puesta = false;
+      let mejorOpcion = null;
+      let menorCoste = Infinity;
+
+      for (let intento = 0; intento < 1500 && !puesta; intento++){
+        const [dr, dc] = dirs[Math.floor(Math.random() * dirs.length)];
+        const r0 = Math.floor(Math.random() * N);
+        const c0 = Math.floor(Math.random() * N);
+        const rEnd = r0 + dr * (pal.length - 1);
+        const cEnd = c0 + dc * (pal.length - 1);
+        if (!dentro(rEnd, cEnd)) continue;
+
+        let cabe = true, choques = 0;
+        for (let i = 0; i < pal.length; i++){
+          const rf = r0 + dr * i, cf = c0 + dc * i;
+          const ch = grid[rf][cf];
+          if (ch !== "" && ch !== pal[i]){
+            cabe = false;
+            choques += bloqueadas[rf][cf] ? 10 : 1;
+          }
+        }
+        if (cabe){
+          escribirPalabra(pal, r0, c0, dr, dc);
+          puesta = true;
+        } else if (choques < menorCoste){
+          menorCoste = choques;
+          mejorOpcion = { r0, c0, dr, dc };
+        }
+      }
+
+      if (!puesta){
+        const candidatas = [];
+        for (let r0 = 0; r0 < N; r0++){
+          for (let c0 = 0; c0 < N; c0++){
+            for (const [dr, dc] of dirs){
+              const rEnd = r0 + dr * (pal.length - 1);
+              const cEnd = c0 + dc * (pal.length - 1);
+              if (!dentro(rEnd, cEnd)) continue;
+
+              let cabe = true, choques = 0, crucesUtiles = 0;
+              for (let i = 0; i < pal.length; i++){
+                const rf = r0 + dr * i, cf = c0 + dc * i;
+                const ch = grid[rf][cf];
+                if (ch === pal[i]) crucesUtiles++;
+                else if (ch !== ""){
+                  cabe = false;
+                  choques += bloqueadas[rf][cf] ? 10 : 1;
+                }
+              }
+              if (cabe) candidatas.push({ r0, c0, dr, dc, crucesUtiles });
+              else if (choques < menorCoste){
+                menorCoste = choques;
+                mejorOpcion = { r0, c0, dr, dc };
+              }
+            }
+          }
+        }
+        if (candidatas.length > 0){
+          candidatas.sort((a, b) => b.crucesUtiles - a.crucesUtiles);
+          const pick = candidatas[Math.floor(Math.random() * Math.min(3, candidatas.length))];
+          escribirPalabra(pal, pick.r0, pick.c0, pick.dr, pick.dc);
+          puesta = true;
+        }
+      }
+
+      if (!puesta){
+        if (!mejorOpcion){
+          const horiz = pal.length <= N;
+          mejorOpcion = horiz
+            ? { r0: Math.floor(Math.random() * N), c0: 0, dr: 0, dc: 1 }
+            : { r0: 0, c0: Math.floor(Math.random() * N), dr: 1, dc: 0 };
+        }
+        escribirPalabra(pal, mejorOpcion.r0, mejorOpcion.c0, mejorOpcion.dr, mejorOpcion.dc);
+      }
+    }
+
+    const abc = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
+    for (let f = 0; f < N; f++)
+      for (let c = 0; c < N; c++)
+        if (!grid[f][c]) grid[f][c] = abc[Math.floor(Math.random() * abc.length)];
+  }
+
+  generarTablero();
+  area.innerHTML = "";
+  area.appendChild(el("p", r.instrucciones || "Desliza el dedo sobre las letras para encontrar todas las palabras ocultas:", "texto"));
+
+  const lista = el("div");
+  lista.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 12px";
+  const badges = {};
+  palabras.forEach(p => {
+    const sp = el("span", p);
+    sp.style.cssText = "padding:4px 10px;border-radius:99px;font-size:.82rem;font-weight:600;background:#fff;border:1.5px solid var(--noche);color:var(--noche)";
+    badges[p] = sp;
+    lista.appendChild(sp);
+  });
+  area.appendChild(lista);
+
+  const tablero = el("div");
+  tablero.style.cssText = `display:grid;grid-template-columns:repeat(${N},1fr);gap:3px;max-width:360px;margin:0 auto 12px;touch-action:none;user-select:none`;
+  area.appendChild(tablero);
+
+  const celdas = Array.from({length: N}, () => Array(N));
+  const fijas = new Set();
+
+  function pintar(){
+    const selSet = new Set(seleccion.map(([f,c]) => f + "," + c));
+    for (let f = 0; f < N; f++){
+      for (let c = 0; c < N; c++){
+        const k = f + "," + c, btn = celdas[f][c];
+        if (selSet.has(k)){ btn.style.background = "var(--luz)"; btn.style.color = "var(--noche)"; }
+        else if (fijas.has(k)){ btn.style.background = "#c9e8d5"; btn.style.color = "var(--pino)"; }
+        else { btn.style.background = "#fff"; btn.style.color = "var(--noche)"; }
+      }
+    }
+  }
+
+  function lineaEntre(a, b){
+    const df = b[0] - a[0], dc = b[1] - a[1];
+    const pasos = Math.max(Math.abs(df), Math.abs(dc));
+    if (pasos === 0) return [a];
+    if (df !== 0 && dc !== 0 && Math.abs(df) !== Math.abs(dc)) return [a];
+    const sf = Math.sign(df), sc = Math.sign(dc);
+    return Array.from({length: pasos + 1}, (_, i) => [a[0] + sf * i, a[1] + sc * i]);
+  }
+
+  for (let f = 0; f < N; f++){
+    for (let c = 0; c < N; c++){
+      const cell = document.createElement("div");
+      cell.textContent = grid[f][c];
+      cell.dataset.f = f; cell.dataset.c = c;
+      cell.style.cssText = "aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.92rem;border-radius:6px;background:#fff;border:1px solid #0002;cursor:pointer";
+      celdas[f][c] = cell;
+      tablero.appendChild(cell);
+    }
+  }
+
+  const coordDeEvento = e => {
+    const t = e.touches ? e.touches[0] : e;
+    const target = document.elementFromPoint(t.clientX, t.clientY);
+    if (!target || target.dataset.f === undefined) return null;
+    return [parseInt(target.dataset.f, 10), parseInt(target.dataset.c, 10)];
+  };
+
+  tablero.addEventListener("pointerdown", e => {
+    const pos = coordDeEvento(e); if (!pos) return;
+    arrastrando = true; seleccion = [pos]; pintar();
+  });
+  tablero.addEventListener("pointermove", e => {
+    if (!arrastrando) return;
+    const pos = coordDeEvento(e); if (!pos) return;
+    seleccion = lineaEntre(seleccion[0], pos); pintar();
+  });
+  window.addEventListener("pointerup", () => {
+    if (!arrastrando) return;
+    arrastrando = false;
+    const formada = seleccion.map(([f,c]) => grid[f][c]).join("");
+    const invertida = formada.split("").reverse().join("");
+    const match = palabras.find(p => !encontradas.has(p) && (p === formada || p === invertida));
+    if (match){
+      encontradas.add(match);
+      seleccion.forEach(([f,c]) => fijas.add(f + "," + c));
+      badges[match].style.background = "#c9e8d5";
+      badges[match].style.textDecoration = "line-through";
+      badges[match].style.opacity = ".65";
+      if (encontradas.size === palabras.length){
+        setTimeout(() => fin("¡Sopa de letras completada! 🔍 Encontraste todas las palabras 💕"), 500);
+      }
+    }
+    seleccion = []; pintar();
+  });
+}
+
+function juegoKart(r, area, fin, el, boton){
+  const SKZOO = [
+    { id: "wolfchan", nombre: "Wolf Chan",  peluche: "#475569", claro: "#94a3b8", oreja: "#334155", hocico: "#cbd5e1", kart: "#3b82f6" },
+    { id: "leebit",   nombre: "Leebit",     peluche: "#f8fafc", claro: "#ffffff", oreja: "#f472b6", hocico: "#fce7f3", kart: "#ec4899" },
+    { id: "dwaekki",  nombre: "DWAEKKI",    peluche: "#f472b6", claro: "#fbcfe8", oreja: "#be185d", hocico: "#fb923c", kart: "#f97316" },
+    { id: "jiniret",  nombre: "Jiniret",    peluche: "#c084fc", claro: "#e9d5ff", oreja: "#7e22ce", hocico: "#f3e8ff", kart: "#a855f7" },
+    { id: "quokka",   nombre: "HAN QUOKKA", peluche: "#b45309", claro: "#d97706", oreja: "#78350f", hocico: "#fde68a", kart: "#d97706" },
+    { id: "bbokari",  nombre: "BbokAri",    peluche: "#facc15", claro: "#fef08a", oreja: "#eab308", hocico: "#fb923c", kart: "#eab308" },
+    { id: "puppym",   nombre: "PuppyM",     peluche: "#f8fafc", claro: "#ffffff", oreja: "#92400e", hocico: "#fef3c7", kart: "#14b8a6" },
+    { id: "foxiny",   nombre: "FoxI.Ny",    peluche: "#e2e8f0", claro: "#f8fafc", oreja: "#ef4444", hocico: "#ffffff", kart: "#ef4444" }
+  ];
+  const totalVueltas = r.vueltas || 3;
+
+  function dibujarPelucheSKZOO(ctx, p, x, y, escala, angulo){
+    ctx.save();
+    ctx.translate(x, y);
+    if (typeof angulo === "number") ctx.rotate(angulo);
+    ctx.scale(escala, escala);
+
+    ctx.fillStyle = p.oreja;
+    ctx.strokeStyle = "#2b1d16";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(-11, -14, 5.5, 9, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(11, -14, 5.5, 9, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = p.peluche;
+    ctx.beginPath();
+    ctx.roundRect(-13, 2, 26, 16, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.save();
+    ctx.setLineDash([2.5, 2.5]);
+    ctx.strokeStyle = "rgba(43,29,22,0.45)";
+    ctx.lineWidth = 1.3;
+    ctx.strokeRect(-10.5, 4.5, 21, 11);
+    ctx.restore();
+
+    ctx.fillStyle = "#fff8ea";
+    ctx.fillRect(11, 7, 5, 7);
+    ctx.strokeRect(11, 7, 5, 7);
+
+    ctx.fillStyle = p.claro;
+    ctx.beginPath();
+    ctx.arc(-14, 8, 4.5, 0, Math.PI * 2);
+    ctx.arc(14, 8, 4.5, 0, Math.PI * 2);
+    ctx.arc(-7, 18, 4.8, 0, Math.PI * 2);
+    ctx.arc(7, 18, 4.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = p.peluche;
+    ctx.beginPath();
+    ctx.ellipse(0, -5, 16, 13.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = p.hocico;
+    ctx.beginPath();
+    ctx.ellipse(0, -1.5, 7.5, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#2b1d16";
+    ctx.beginPath();
+    ctx.arc(-5.5, -6.5, 2.1, 0, Math.PI * 2);
+    ctx.arc(5.5, -6.5, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(-6.1, -7.2, 0.8, 0, Math.PI * 2);
+    ctx.arc(4.9, -7.2, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#2b1d16";
+    ctx.beginPath();
+    ctx.ellipse(0, -2.5, 2.5, 1.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function selector(){
+    let idx = 0;
+    area.innerHTML = "";
+    area.appendChild(el("p", r.instrucciones || "Elige tu peluche SKZOO con las flechas:", "texto"));
+
+    const caja = el("div", "", "skzoo-selector");
+    const carrusel = el("div", "", "skzoo-carrusel");
+    const btnPrev = boton("◀", () => { idx = (idx - 1 + SKZOO.length) % SKZOO.length; actualizarFicha(); }, "skzoo-flecha");
+    const btnNext = boton("▶", () => { idx = (idx + 1) % SKZOO.length; actualizarFicha(); }, "skzoo-flecha");
+    btnPrev.setAttribute("aria-label", "Personaje anterior");
+    btnNext.setAttribute("aria-label", "Siguiente personaje");
+
+    const ficha = el("div", "", "skzoo-ficha");
+    const cvPreview = document.createElement("canvas");
+    cvPreview.width = 224;
+    cvPreview.height = 224;
+    const ctxP = cvPreview.getContext("2d");
+    ctxP.scale(2, 2);
+
+    const lblNombre = el("p", "", "skzoo-nombre");
+    const lblContador = el("p", "", "skzoo-sub");
+    ficha.append(cvPreview, lblNombre, lblContador);
+
+    carrusel.append(btnPrev, ficha, btnNext);
+    caja.appendChild(carrusel);
+
+    const btnElegir = boton("¡Correr con este SKZOO! 🏎️", () => {
+      document.removeEventListener("keydown", onKeySelector);
+      iniciarCarrera(idx);
+    });
+    caja.appendChild(btnElegir);
+    area.appendChild(caja);
+
+    function actualizarFicha(){
+      const p = SKZOO[idx];
+      ctxP.clearRect(0, 0, 112, 112);
+      ctxP.fillStyle = "rgba(255,201,113,0.22)";
+      ctxP.beginPath();
+      ctxP.arc(56, 58, 44, 0, Math.PI * 2);
+      ctxP.fill();
+      dibujarPelucheSKZOO(ctxP, p, 56, 58, 1.85, 0);
+      lblNombre.textContent = p.nombre;
+      lblContador.textContent = `Peluche ${idx + 1} de ${SKZOO.length} · Usa ◀ ▶ o flechas del teclado`;
+    }
+
+    const onKeySelector = e => {
+      if (!caja.isConnected){ document.removeEventListener("keydown", onKeySelector); return; }
+      if (e.key === "ArrowLeft"){ e.preventDefault(); idx = (idx - 1 + SKZOO.length) % SKZOO.length; actualizarFicha(); }
+      if (e.key === "ArrowRight"){ e.preventDefault(); idx = (idx + 1) % SKZOO.length; actualizarFicha(); }
+      if (e.key === "Enter"){ e.preventDefault(); document.removeEventListener("keydown", onKeySelector); iniciarCarrera(idx); }
+    };
+    document.addEventListener("keydown", onKeySelector);
+    actualizarFicha();
+  }
+
+  function iniciarCarrera(elegidoIdx){
+    area.innerHTML = "";
+    const cv = document.createElement("canvas");
+    area.appendChild(cv);
+
+    const W = Math.min(area.clientWidth || 340, 480);
+    const H = Math.round(W * 0.86);
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
+    const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+
+    const MW = 2200, MH = 1600;
+    const waypoints = [
+      { x: 420,  y: 260  },
+      { x: 1120, y: 240  },
+      { x: 1780, y: 290  },
+      { x: 1940, y: 620  },
+      { x: 1520, y: 780  },
+      { x: 1860, y: 1120 },
+      { x: 1560, y: 1360 },
+      { x: 880,  y: 1340 },
+      { x: 340,  y: 1220 },
+      { x: 260,  y: 760  }
+    ];
+    const NWP = waypoints.length;
+    const roadRadius = 115;
+
+    function puntoSpline(t){
+      const norm = ((t % 1) + 1) % 1;
+      const total = norm * NWP;
+      const i = Math.floor(total) % NWP;
+      const f = total - Math.floor(total);
+      const p0 = waypoints[(i - 1 + NWP) % NWP];
+      const p1 = waypoints[i];
+      const p2 = waypoints[(i + 1) % NWP];
+      const p3 = waypoints[(i + 2) % NWP];
+
+      const f2 = f * f, f3 = f2 * f;
+      const x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * f + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * f2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * f3);
+      const y = 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * f + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * f2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * f3);
+      return { x, y };
+    }
+
+    const muestras = 480;
+    const tablaPista = Array.from({length: muestras}, (_, k) => {
+      const s = k / muestras;
+      const pt = puntoSpline(s);
+      const nxt = puntoSpline((s + 1 / muestras) % 1);
+      const ang = Math.atan2(nxt.y - pt.y, nxt.x - pt.x);
+      return { s, x: pt.x, y: pt.y, ang };
+    });
+
+    function proyeccionEnPista(x, y, sPista){
+      let mejor = tablaPista[0], minD2 = Infinity;
+      for (let k = 0; k < muestras; k++){
+        const m = tablaPista[k];
+        const dx = x - m.x, dy = y - m.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < minD2){ minD2 = d2; mejor = m; }
+      }
+      const nx = -Math.sin(mejor.ang), ny = Math.cos(mejor.ang);
+      const lateral = (x - mejor.x) * nx + (y - mejor.y) * ny;
+      let deltaS = mejor.s - sPista;
+      if (deltaS > 0.5) deltaS -= 1;
+      if (deltaS < -0.5) deltaS += 1;
+      return { ...mejor, dist: Math.sqrt(minD2), lateral, deltaS };
+    }
+
+    const padsTurbo = [0.14, 0.42, 0.72, 0.91].map(s => ({ s, ...puntoSpline(s) }));
+    const cajasItem = [0.23, 0.54, 0.81].map(s => ({ s, ...puntoSpline(s), cooldown: 0 }));
+
+    const salida = tablaPista[0];
+    const corredores = SKZOO.map((p, i) => {
+      const esJugador = i === elegidoIdx;
+      const fila = Math.floor(i / 2);
+      const lado = (i % 2 === 0 ? -1 : 1) * 34;
+      const distAtras = 46 + fila * 42;
+      const nx = -Math.sin(salida.ang), ny = Math.cos(salida.ang);
+      const tx = Math.cos(salida.ang), ty = Math.sin(salida.ang);
+      const inicioS = ((1 - (distAtras / 7200)) % 1 + 1) % 1;
+      return {
+        ...p,
+        esJugador,
+        x: salida.x - tx * distAtras + nx * lado,
+        y: salida.y - ty * distAtras + ny * lado,
+        ang: salida.ang,
+        vel: 0,
+        velMax: esJugador ? 355 : (312 + (i % 4) * 12),
+        boost: 0,
+        vuelta: 1,
+        sPista: inicioS,
+        progresoContinuo: inicioS > 0.5 ? inicioS - 1 : inicioS,
+        aiCarril: ((i % 3) - 1) * 34,
+        aiCarrilTimer: 1.5 + i * 0.4,
+        terminado: false
+      };
+    });
+
+    const jugador = corredores[elegidoIdx];
+    const input = { acel: false, freno: false, izq: false, der: false };
+    let cuentaAtras = 3, tiempoCuenta = 0, terminadoTodo = false, avisoItem = "";
+    let last = performance.now();
+
+    const controles = el("div", "", "kart-controles");
+    const btnAcel = el("button", "▲ Gas");
+    const btnFreno = el("button", "▼ Freno");
+    const btnIzq = el("button", "◀ Girar");
+    const btnDer = el("button", "Girar ▶");
+    controles.append(btnIzq, btnAcel, btnFreno, btnDer);
+    area.appendChild(controles);
+
+    const bindHold = (btn, key) => {
+      btn.addEventListener("pointerdown", e => { e.preventDefault(); input[key] = true; });
+      btn.addEventListener("pointerup", () => input[key] = false);
+      btn.addEventListener("pointerleave", () => input[key] = false);
+      btn.addEventListener("pointercancel", () => input[key] = false);
+    };
+    bindHold(btnAcel, "acel");
+    bindHold(btnFreno, "freno");
+    bindHold(btnIzq, "izq");
+    bindHold(btnDer, "der");
+
+    const onKeyDown = e => {
+      if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D"].includes(e.key)) e.preventDefault();
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") input.acel = true;
+      if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") input.freno = true;
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") input.izq = true;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") input.der = true;
+    };
+    const onKeyUp = e => {
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") input.acel = false;
+      if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") input.freno = false;
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") input.izq = false;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") input.der = false;
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keyup", onKeyUp);
+
+    function limpiarListeners(){
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keyup", onKeyUp);
+    }
+
+    function terminarCarrera(posFinal){
+      terminadoTodo = true;
+      limpiarListeners();
+      if (posFinal === 1){
+        fin(`🏆 ¡1ª POSICIÓN con el peluche de ${jugador.nombre}! Completaste las ${totalVueltas} vueltas del circuito.`);
+      } else {
+        area.innerHTML = "";
+        area.appendChild(el("p", `Terminaste en ${posFinal}ª posición con el peluche de ${jugador.nombre}. ¡Queda 1ª para desbloquear el mensaje!`, "texto"));
+        area.appendChild(boton("Correr de nuevo 🏎️", () => iniciarCarrera(elegidoIdx)));
+        area.appendChild(boton("Cambiar peluche SKZOO", selector, "suave"));
+      }
+    }
+
+    function actualizarProgreso(c, proj){
+      c.sPista = proj.s;
+      if (Math.abs(proj.deltaS) < 0.25){
+        c.progresoContinuo += proj.deltaS;
+      }
+      const vueltaCalc = Math.max(1, Math.floor(c.progresoContinuo) + 1);
+      if (vueltaCalc > c.vuelta){
+        c.vuelta = vueltaCalc;
+        if (c.vuelta > totalVueltas) c.terminado = true;
+      }
+    }
+
+    function dibujarMundo(camX, camY){
+      ctx.save();
+      ctx.translate(W / 2 - camX, H / 2 - camY);
+
+      ctx.fillStyle = "#1b4332";
+      ctx.fillRect(0, 0, MW, MH);
+      ctx.strokeStyle = "rgba(255,255,255,0.05)";
+      ctx.lineWidth = 2;
+      for (let gx = 0; gx <= MW; gx += 120){
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, MH); ctx.stroke();
+      }
+      for (let gy = 0; gy <= MH; gy += 120){
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(MW, gy); ctx.stroke();
+      }
+
+      const arboles = [
+        [140,140],[760,110],[1380,100],[2060,180],[2080,860],[1240,1040],
+        [620,1020],[140,1460],[1220,1500],[2040,1480],[680,520],[1140,540]
+      ];
+      arboles.forEach(([ax, ay]) => {
+        ctx.fillStyle = "rgba(0,0,0,0.22)";
+        ctx.beginPath(); ctx.ellipse(ax + 6, ay + 12, 26, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#2d6a4f";
+        ctx.beginPath(); ctx.arc(ax, ay, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#40916c";
+        ctx.beginPath(); ctx.arc(ax - 5, ay - 5, 15, 0, Math.PI * 2); ctx.fill();
+      });
+
+      const trazarCircuito = () => {
+        ctx.beginPath();
+        tablaPista.forEach((m, idx) => idx === 0 ? ctx.moveTo(m.x, m.y) : ctx.lineTo(m.x, m.y));
+        ctx.closePath();
+      };
+
+      trazarCircuito();
+      ctx.lineWidth = roadRadius * 2 + 24;
+      ctx.strokeStyle = "#b23a48";
+      ctx.stroke();
+
+      trazarCircuito();
+      ctx.lineWidth = roadRadius * 2 + 24;
+      ctx.setLineDash([28, 28]);
+      ctx.strokeStyle = "#f6ecd9";
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      trazarCircuito();
+      ctx.lineWidth = roadRadius * 2;
+      ctx.strokeStyle = "#2b3042";
+      ctx.stroke();
+
+      trazarCircuito();
+      ctx.lineWidth = 4;
+      ctx.setLineDash([24, 24]);
+      ctx.strokeStyle = "rgba(255,201,113,0.45)";
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.save();
+      ctx.translate(salida.x, salida.y);
+      ctx.rotate(salida.ang);
+      const cuadros = 8, tamC = (roadRadius * 2) / cuadros;
+      for (let i = 0; i < cuadros; i++){
+        for (let f = 0; f < 2; f++){
+          ctx.fillStyle = (i + f) % 2 === 0 ? "#ffffff" : "#111827";
+          ctx.fillRect(-10 + f * 10, -roadRadius + i * tamC, 10, tamC);
+        }
+      }
+      ctx.restore();
+
+      padsTurbo.forEach(pad => {
+        ctx.save();
+        ctx.translate(pad.x, pad.y);
+        ctx.fillStyle = "rgba(255,201,113,0.28)";
+        ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "24px sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("⚡", 0, 0);
+        ctx.restore();
+      });
+
+      cajasItem.forEach(cj => {
+        if (cj.cooldown > 0) return;
+        ctx.save();
+        ctx.translate(cj.x, cj.y);
+        ctx.fillStyle = "#ffc971";
+        ctx.strokeStyle = "#b23a48";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(-16, -16, 32, 32, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#1b2340";
+        ctx.font = "700 18px system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("?", 0, 1);
+        ctx.restore();
+      });
+
+      corredores.forEach(c => {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.ang + Math.PI / 2);
+
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 21, 27, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#111827";
+        [[-18,-14],[18,-14],[-18,14],[18,14]].forEach(([rx, ry]) => {
+          ctx.fillRect(rx - 4, ry - 6, 8, 12);
+        });
+
+        ctx.fillStyle = c.kart;
+        ctx.strokeStyle = c.esJugador ? "#ffc971" : "#111827";
+        ctx.lineWidth = c.esJugador ? 3 : 2;
+        ctx.beginPath();
+        ctx.roundRect(-14, -18, 28, 36, 9);
+        ctx.fill();
+        ctx.stroke();
+
+        dibujarPelucheSKZOO(ctx, c, 0, -2, 0.88, 0);
+
+        if (c.boost > 0){
+          ctx.font = "18px sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("🔥", 0, 26);
+        }
+
+        ctx.restore();
+
+        if (c.esJugador){
+          ctx.fillStyle = "#ffc971";
+          ctx.beginPath();
+          ctx.moveTo(c.x, c.y - 34);
+          ctx.lineTo(c.x - 7, c.y - 44);
+          ctx.lineTo(c.x + 7, c.y - 44);
+          ctx.closePath();
+          ctx.fill();
+        }
+      });
+
+      ctx.restore();
+    }
+
+    function dibujarMinimapa(){
+      const mw = 92, mh = 68, mx = W - mw - 10, my = H - mh - 10;
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 20, 40, 0.72)";
+      ctx.beginPath();
+      ctx.roundRect(mx, my, mw, mh, 8);
+      ctx.fill();
+
+      const sx = (mw - 16) / MW, sy = (mh - 16) / MH;
+      ctx.beginPath();
+      tablaPista.forEach((m, idx) => {
+        const px = mx + 8 + m.x * sx, py = my + 8 + m.y * sy;
+        idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.strokeStyle = "rgba(246,236,217,0.6)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      corredores.forEach(c => {
+        ctx.fillStyle = c.esJugador ? "#ffc971" : c.kart;
+        ctx.beginPath();
+        ctx.arc(mx + 8 + c.x * sx, my + 8 + c.y * sy, c.esJugador ? 4 : 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    function bucle(now){
+      if (!cv.isConnected || terminadoTodo){ limpiarListeners(); return; }
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+
+      cajasItem.forEach(cj => { if (cj.cooldown > 0) cj.cooldown = Math.max(0, cj.cooldown - dt); });
+
+      if (cuentaAtras > 0){
+        tiempoCuenta += dt;
+        if (tiempoCuenta >= 0.85){ tiempoCuenta = 0; cuentaAtras--; }
+      } else {
+        corredores.forEach(c => {
+          if (c.terminado) return;
+          if (c.boost > 0) c.boost = Math.max(0, c.boost - dt);
+
+          const proj = proyeccionEnPista(c.x, c.y, c.sPista);
+
+          if (c.esJugador){
+            const giroVel = 2.75 * (0.45 + 0.55 * Math.min(1, Math.abs(c.vel) / c.velMax));
+            if (input.izq) c.ang -= giroVel * dt;
+            if (input.der) c.ang += giroVel * dt;
+
+            const enAsfalto = proj.dist <= roadRadius + 16;
+            const tope = c.velMax * (enAsfalto ? 1 : 0.56) * (c.boost > 0 ? 1.35 : 1);
+
+            if (input.acel) c.vel = Math.min(tope, c.vel + 420 * dt);
+            else if (input.freno) c.vel = Math.max(-130, c.vel - 460 * dt);
+            else c.vel *= Math.pow(0.18, dt);
+
+            if (Math.abs(c.vel) > tope) c.vel += (tope - c.vel) * Math.min(1, 6 * dt);
+
+            c.x += Math.cos(c.ang) * c.vel * dt;
+            c.y += Math.sin(c.ang) * c.vel * dt;
+            c.x = Math.max(40, Math.min(MW - 40, c.x));
+            c.y = Math.max(40, Math.min(MH - 40, c.y));
+
+            actualizarProgreso(c, proj);
+          } else {
+            // Cambio suave de carril dentro de la pista sin salirse jamás
+            c.aiCarrilTimer -= dt;
+            if (c.aiCarrilTimer <= 0){
+              c.aiCarrilTimer = 1.6 + Math.random() * 1.6;
+              c.aiCarril = (Math.random() * 2 - 1) * (roadRadius * 0.48);
+            }
+            if (Math.abs(proj.lateral) > roadRadius * 0.68){
+              c.aiCarril = -Math.sign(proj.lateral) * (roadRadius * 0.25);
+            }
+
+            const sMira = (proj.s + 0.045) % 1;
+            const ptMira = puntoSpline(sMira);
+            const ptSig = puntoSpline((sMira + 0.015) % 1);
+            const angMira = Math.atan2(ptSig.y - ptMira.y, ptSig.x - ptMira.x);
+            const nx = -Math.sin(angMira), ny = Math.cos(angMira);
+
+            const tx = ptMira.x + nx * c.aiCarril;
+            const ty = ptMira.y + ny * c.aiCarril;
+
+            const angDeseado = Math.atan2(ty - c.y, tx - c.x);
+            let diff = angDeseado - c.ang;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            c.ang += Math.max(-4.5 * dt, Math.min(4.5 * dt, diff));
+
+            const velObj = c.velMax * (c.boost > 0 ? 1.3 : 0.96);
+            c.vel += (velObj - c.vel) * Math.min(1, 5 * dt);
+            c.x += Math.cos(c.ang) * c.vel * dt;
+            c.y += Math.sin(c.ang) * c.vel * dt;
+
+            // Sujeción de seguridad para que ningún rival invada fuera del piano
+            const projPost = proyeccionEnPista(c.x, c.y, c.sPista);
+            if (projPost.dist > roadRadius * 0.78){
+              const corr = projPost.dist - roadRadius * 0.78;
+              const haciaCentro = Math.atan2(projPost.y - c.y, projPost.x - c.x);
+              c.x += Math.cos(haciaCentro) * corr;
+              c.y += Math.sin(haciaCentro) * corr;
+            }
+
+            actualizarProgreso(c, projPost);
+          }
+
+          padsTurbo.forEach(pad => {
+            if (Math.hypot(c.x - pad.x, c.y - pad.y) < 34){
+              c.boost = Math.max(c.boost, 1.35);
+              if (c.esJugador) avisoItem = "⚡ ¡TURBO!";
+            }
+          });
+          cajasItem.forEach(cj => {
+            if (cj.cooldown <= 0 && Math.hypot(c.x - cj.x, c.y - cj.y) < 34){
+              cj.cooldown = 5;
+              c.boost = Math.max(c.boost, 1.65);
+              if (c.esJugador) avisoItem = "🎁 ¡IMPULSO EXTRA!";
+            }
+          });
+        });
+
+        for (let i = 0; i < corredores.length; i++){
+          for (let j = i + 1; j < corredores.length; j++){
+            const a = corredores[i], b = corredores[j];
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = 30;
+            if (dist > 0 && dist < minDist){
+              const sep = (minDist - dist) * 0.5;
+              const ux = dx / dist, uy = dy / dist;
+              a.x -= ux * sep; a.y -= uy * sep;
+              b.x += ux * sep; b.y += uy * sep;
+            }
+          }
+        }
+      }
+
+      const orden = [...corredores].sort((a, b) => b.progresoContinuo - a.progresoContinuo);
+      const posJugador = orden.indexOf(jugador) + 1;
+
+      dibujarMundo(jugador.x, jugador.y);
+      dibujarMinimapa();
+
+      ctx.fillStyle = "rgba(15, 20, 40, 0.82)";
+      ctx.fillRect(0, 0, W, 34);
+      ctx.fillStyle = "#f6ecd9";
+      ctx.font = "700 13px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`${jugador.nombre} · ${posJugador}º/8`, 10, 21);
+      ctx.textAlign = "right";
+      ctx.fillText(`Vuelta ${Math.min(jugador.vuelta, totalVueltas)}/${totalVueltas}`, W - 10, 21);
+
+      if (avisoItem && cuentaAtras === 0){
+        ctx.fillStyle = "#ffc971";
+        ctx.font = "700 15px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(avisoItem, W / 2, 56);
+      }
+
+      if (cuentaAtras > 0){
+        ctx.fillStyle = "rgba(0,0,0,0.48)";
+        ctx.fillRect(0, 34, W, H - 34);
+        ctx.fillStyle = "#ffc971";
+        ctx.font = "700 54px Fraunces, serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(cuentaAtras, W / 2, H / 2);
+      }
+
+      if (jugador.terminado){
+        return terminarCarrera(posJugador);
+      }
+
+      requestAnimationFrame(bucle);
+    }
+
+    requestAnimationFrame(bucle);
+  }
+
+  selector();
 }
 
 function abrir(dia, boton){
